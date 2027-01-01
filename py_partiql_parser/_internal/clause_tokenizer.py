@@ -1,5 +1,7 @@
 from typing import Optional, List
 
+from ..exceptions import ParserException
+
 
 class ClauseTokenizer:
     def __init__(self, from_clause: str):
@@ -67,6 +69,13 @@ class ClauseTokenizer:
             phrase += crnt
             crnt = self.next()
         return phrase
+
+    def next_quoted_table_name(self, quote: str) -> str:
+        if quote == "'":
+            raise ParserException("ValidationException", "Expected a table identifier")
+        name = self.next_until([quote])
+        self.skip_white_space()
+        return name
 
     def skip_until(self, chars: List[str]) -> None:
         """

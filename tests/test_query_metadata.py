@@ -8,6 +8,12 @@ def test_get_single_table_name() -> None:
     assert metadata.get_table_names() == ["table1"]
 
 
+def test_get_double_quoted_table_name() -> None:
+    metadata = DynamoDBStatementParser.get_query_metadata('SELECT * FROM "table1"')
+
+    assert metadata.get_table_names() == ["table1"]
+
+
 def test_get_multiple_table_names() -> None:
     query = "SELECT * FROM table1, table2"
     metadata = DynamoDBStatementParser.get_query_metadata(query)
@@ -52,7 +58,7 @@ def test_update_statement() -> None:
 
 
 def test_insert_statement() -> None:
-    query = "INSERT INTO 'mytable' value {'id': 'id1'}"
+    query = "INSERT INTO \"mytable\" value {'id': 'id1'}"
     metadata = DynamoDBStatementParser.get_query_metadata(query)
 
     assert metadata.get_table_names() == ["mytable"]
@@ -60,7 +66,7 @@ def test_insert_statement() -> None:
 
 
 def test_delete_statement() -> None:
-    query = "DELETE FROM 'tablename' WHERE Id='id1'"
+    query = "DELETE FROM \"tablename\" WHERE Id='id1'"
     metadata = DynamoDBStatementParser.get_query_metadata(query)
 
     assert metadata.get_table_names() == ["tablename"]

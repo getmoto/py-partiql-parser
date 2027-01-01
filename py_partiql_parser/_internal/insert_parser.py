@@ -49,8 +49,7 @@ class InsertParser:
                 continue
             elif c in ["'", '"']:
                 if section == "TABLE_NAME":
-                    table_name = tokenizer.next_until([c])
-                    tokenizer.skip_white_space()
+                    table_name = tokenizer.next_quoted_table_name(c)
                     section = "SECTION_VALUE"
                 continue
             else:

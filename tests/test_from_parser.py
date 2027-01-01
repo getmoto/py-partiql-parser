@@ -1,4 +1,4 @@
-from py_partiql_parser._internal.parser import FromParser
+from py_partiql_parser._internal.from_parser import FromParser
 
 
 def test_split__single_source() -> None:
