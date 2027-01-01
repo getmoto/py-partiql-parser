@@ -122,6 +122,28 @@ def test_search_object_inside_a_list() -> None:
     assert _get_result(query, source={"table": obj}) == []
 
 
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT id FROM 'table'",
+        "UPDATE 'table' SET body='updated' WHERE id='msg1'",
+        "DELETE FROM 'table' WHERE id='msg1'",
+        "INSERT INTO 'table' VALUE {'id': 'msg2'}",
+    ],
+)
+@pytest.mark.parametrize("metadata_only", [True, False])
+def test_single_quoted_table_name(query: str, metadata_only: bool) -> None:
+    parser = DynamoDBStatementParser(source_data={"table": simple_doc})
+    with pytest.raises(ParserException) as exc:
+        if metadata_only:
+            parser.get_query_metadata(query)
+        else:
+            parser.parse(query)
+    assert exc.value.name == "ValidationException"
+    if query.startswith("SELECT"):
+        assert exc.value.message == "Unexpected from source"
+
+
 def test_table_starting_with_number() -> None:
     query = "SELECT * from 0table"
     with pytest.raises(ParserException) as exc:
@@ -229,7 +251,7 @@ def _get_result(query: str, source: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 def test_update_non_existing_attr() -> None:
-    query = "UPDATE 'table' SET attr='updated' WHERE Id='2'"
+    query = "UPDATE \"table\" SET attr='updated' WHERE Id='2'"
     return_value, updates = DynamoDBStatementParser(source_data={"table": items}).parse(
         query
     )
@@ -243,7 +265,7 @@ def test_update_non_existing_attr() -> None:
 
 
 def test_update_with_multiple_keys() -> None:
-    query = "UPDATE 'table' SET attr='updated' WHERE Id='id1' AND Sk='oth'"
+    query = "UPDATE \"table\" SET attr='updated' WHERE Id='id1' AND Sk='oth'"
     items = [
         {"id": {"S": "id1"}, "Sk": {"S": "sth"}},
         {"id": {"S": "id1"}, "Sk": {"S": "oth"}},
@@ -286,7 +308,7 @@ def test_update_with_quoted_attributes_and_parameters() -> None:
 
 
 def test_update_remove() -> None:
-    query = "UPDATE 'table' REMOVE attr WHERE Id='id1'"
+    query = "UPDATE \"table\" REMOVE attr WHERE Id='id1'"
     items = [
         {"id": {"S": "id1"}, "attr": {"S": "sth"}},
         {"id": {"S": "id2"}, "attr": {"S": "oth"}},
@@ -304,7 +326,10 @@ def test_update_remove() -> None:
 
 @pytest.mark.parametrize(
     "query",
-    ["DELETE FROM 'tablename' WHERE Id='id1'", "DELETE FROM tablename WHERE Id='id1'"],
+    [
+        "DELETE FROM \"tablename\" WHERE Id='id1'",
+        "DELETE FROM tablename WHERE Id='id1'",
+    ],
 )
 def test_delete(query: str) -> None:
     items = [
@@ -321,7 +346,7 @@ def test_delete(query: str) -> None:
 
 
 def test_delete_with_multiple_keys() -> None:
-    query = "DELETE FROM 'tablename' WHERE Id='id1' AND attr='sth'"
+    query = "DELETE FROM \"tablename\" WHERE Id='id1' AND attr='sth'"
     items = [
         {"id": {"S": "id1"}, "attr": {"S": "sth"}},
         {"id": {"S": "id1"}, "attr": {"S": "oth"}},
@@ -336,7 +361,7 @@ def test_delete_with_multiple_keys() -> None:
 
 
 def test_delete_with_no_hits() -> None:
-    query = "DELETE FROM 'tablename' WHERE Id='id1'"
+    query = "DELETE FROM \"tablename\" WHERE Id='id1'"
     items = [{"id": {"S": "asdf"}}]
     return_value, updates = DynamoDBStatementParser(
         source_data={"tablename": items}
@@ -349,7 +374,7 @@ def test_delete_with_no_hits() -> None:
 @pytest.mark.parametrize(
     "query",
     [
-        "INSERT INTO 'mytable' value {'id': 'id1'}",
+        "INSERT INTO \"mytable\" value {'id': 'id1'}",
         "INSERT INTO mytable value {'id': 'id1'}",
     ],
 )
@@ -365,7 +390,7 @@ def test_insert(query: str) -> None:
 
 def test_insert_complex_item() -> None:
     # driving the point home - the source data does not matter
-    query = "INSERT INTO 'mytable' value {'id': 'id1', 'attr': {'some': ['datas']}}"
+    query = "INSERT INTO \"mytable\" value {'id': 'id1', 'attr': {'some': ['datas']}}"
     return_value, updates = DynamoDBStatementParser(source_data={"mytable": []}).parse(
         query
     )

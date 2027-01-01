@@ -4,7 +4,7 @@ from typing import Dict, Any, List, Optional, Tuple
 
 from ..exceptions import DocumentNotFoundException, ParserException
 from .delete_parser import DeleteParser
-from .from_parser import DynamoDBFromParser, S3FromParser, FromParser
+from .from_parser import DynamoDBFromParser, S3FromParser
 from .insert_parser import InsertParser
 from .json_parser import JsonParser
 from .select_parser import DynamoDBSelectParser, S3SelectClauseParser
@@ -204,7 +204,7 @@ class DynamoDBStatementParser:
         if query.lower().startswith("select"):
             clauses = re.split("SELECT | FROM | WHERE ", query, flags=re.IGNORECASE)
 
-            from_parser = FromParser(clauses[2])
+            from_parser = DynamoDBFromParser(clauses[2])
             # WHERE
             if len(clauses) > 3:
                 where_clause = clauses[3]
